@@ -230,6 +230,50 @@
   .chart-note{font-size:11px;color:var(--ink-dim);margin-top:8px;line-height:1.7}
   .chart-note b{color:var(--pink-deep)}
 
+  /* ---------- calendar ---------- */
+  .cal-head{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-bottom:10px;
+  }
+  .cal-ym{font-size:14px;font-weight:700;color:var(--ink)}
+  .cal-nav{
+    background:#fbfdfc;border:1.5px solid rgba(127,178,214,.4);
+    border-radius:11px;color:var(--ao-deep);
+    font-family:inherit;font-size:13px;padding:6px 13px;cursor:pointer;
+  }
+  .cal-grid{
+    display:grid;grid-template-columns:repeat(7,1fr);gap:4px;
+  }
+  .cal-dow{
+    text-align:center;font-size:10.5px;color:var(--ink-dim);
+    padding:3px 0 5px;font-weight:700;
+  }
+  .cal-dow.sun{color:var(--pink-deep)}
+  .cal-dow.sat{color:var(--ao-deep)}
+  .cal-cell{
+    aspect-ratio:1;border-radius:11px;border:1.5px solid transparent;
+    background:none;font-family:inherit;color:var(--ink);
+    font-size:12.5px;cursor:pointer;position:relative;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:1px;line-height:1;padding:0;
+  }
+  .cal-cell:disabled{color:rgba(143,163,164,.4);cursor:default}
+  .cal-cell .mk{font-size:9px;line-height:1;height:10px}
+  .cal-cell.has{
+    background:rgba(143,193,120,.13);
+    border-color:rgba(143,193,120,.35);
+    font-weight:700;
+  }
+  .cal-cell.hasW{
+    background:rgba(240,169,188,.16);
+    border-color:rgba(240,169,188,.45);
+  }
+  .cal-cell.today{box-shadow:inset 0 0 0 1.5px var(--ao)}
+  .cal-cell.sel{
+    background:var(--futari);
+    border-color:transparent;color:#fff;
+  }
+
   /* ---------- history ---------- */
   .rec{
     border:1px solid rgba(127,178,214,.25);
@@ -400,7 +444,17 @@
       <div id="chartBox"></div>
       <div class="chart-note" id="chartNote"></div>
     </div>
-    <div class="card-title" style="margin:4px 2px 10px">🗒 これまでの報告</div>
+    <div class="card">
+      <div class="card-title">🗓 カレンダー</div>
+      <div class="cal-head">
+        <button type="button" class="cal-nav" id="calPrev">◀</button>
+        <div class="cal-ym" id="calYm"></div>
+        <button type="button" class="cal-nav" id="calNext">▶</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="hint">🌱 がついてる日をタップすると、その日の報告と碧くんのコメントが下に出るよ</div>
+    </div>
+    <div class="card-title" style="margin:4px 2px 10px" id="dayTitle">🗒 えらんだ日の報告</div>
     <div id="recList"></div>
   </div>
 
@@ -815,6 +869,9 @@
       recs.push(r);
       saveRecs();
       clearForm();
+      selDate = r.date;
+      const dp = r.date.split('-');
+      calY = +dp[0]; calM = +dp[1]-1;
       updateGoal();
       updateStreak();
       const st = calcStreak();
@@ -834,68 +891,153 @@
   }
 
   /* ---------- log pane ---------- */
+  let calY, calM, selDate = null;   // calM: 0-11
+  function latestRecDate(){
+    return recs.length ? recs.map(r => r.date).sort().pop() : null;
+  }
+  function initCal(){
+    const base = selDate || latestRecDate() || todayKey();
+    const p = base.split('-');
+    calY = +p[0]; calM = +p[1]-1;
+  }
   function renderLog(){
     renderChart();
+    if (calY === undefined) initCal();
+    if (!selDate) selDate = latestRecDate();
+    renderCal();
+    renderDay();
+  }
+  function renderCal(){
+    document.getElementById('calYm').textContent = calY + '年' + (calM+1) + '月';
+    const grid = document.getElementById('calGrid');
+    grid.innerHTML = '';
+    const dows = ['日','月','火','水','木','金','土'];
+    dows.forEach((d,i) => {
+      const el = document.createElement('div');
+      el.className = 'cal-dow' + (i===0?' sun':i===6?' sat':'');
+      el.textContent = d;
+      grid.appendChild(el);
+    });
+    const byDate = {};
+    recs.forEach(r => {
+      if (!byDate[r.date]) byDate[r.date] = { w:false };
+      if (r.weight) byDate[r.date].w = true;
+    });
+    const first = new Date(calY, calM, 1);
+    const daysIn = new Date(calY, calM+1, 0).getDate();
+    const tKey = todayKey();
+    for (let i = 0; i < first.getDay(); i++){
+      grid.appendChild(document.createElement('div'));
+    }
+    for (let d = 1; d <= daysIn; d++){
+      const key = calY + '-' + ('0'+(calM+1)).slice(-2) + '-' + ('0'+d).slice(-2);
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = 'cal-cell';
+      const info = byDate[key];
+      if (info){
+        cell.classList.add('has');
+        if (info.w) cell.classList.add('hasW');
+      } else {
+        cell.disabled = true;
+      }
+      if (key === tKey) cell.classList.add('today');
+      if (key === selDate) cell.classList.add('sel');
+      cell.innerHTML = '<span>' + d + '</span><span class="mk">' + (info ? '🌱' : '') + '</span>';
+      if (info){
+        cell.addEventListener('click', () => {
+          selDate = key;
+          renderCal();
+          renderDay();
+        });
+      }
+      grid.appendChild(cell);
+    }
+  }
+  document.getElementById('calPrev').addEventListener('click', () => {
+    calM--; if (calM < 0){ calM = 11; calY--; }
+    renderCal();
+  });
+  document.getElementById('calNext').addEventListener('click', () => {
+    calM++; if (calM > 11){ calM = 0; calY++; }
+    renderCal();
+  });
+
+  function renderDay(){
     const list = document.getElementById('recList');
+    const title = document.getElementById('dayTitle');
     list.innerHTML = '';
     if (!recs.length){
+      title.textContent = '🗒 えらんだ日の報告';
       list.innerHTML = '<div class="empty"><b>まだ記録がないよ</b><br>きょうのタブから最初の報告をしてみて🌱</div>';
       return;
     }
-    recs.slice().reverse().forEach((r, revIdx) => {
-      const idx = recs.length - 1 - revIdx;
-      const el = document.createElement('div');
-      el.className = 'rec';
-      const head = document.createElement('div');
-      head.className = 'rec-head';
-      const dt = document.createElement('span');
-      dt.className = 'rec-date';
-      dt.textContent = fmtJp(r.date);
-      head.appendChild(dt);
-      if (r.weight){
-        const w = document.createElement('span');
-        w.className = 'rec-weight';
-        w.textContent = r.weight + 'kg';
-        head.appendChild(w);
-      }
-      const sp = document.createElement('span');
-      sp.className = 'rec-spacer';
-      head.appendChild(sp);
-      const del = document.createElement('button');
-      del.className = 'rec-del';
-      del.textContent = '✕';
-      del.addEventListener('click', () => {
-        if (!confirm(fmtJp(r.date) + ' の報告を消す？')) return;
-        recs.splice(idx, 1);
-        saveRecs();
-        renderLog();
-        updateGoal();
-        updateStreak();
-      });
-      head.appendChild(del);
-      el.appendChild(head);
+    if (!selDate){
+      title.textContent = '🗒 えらんだ日の報告';
+      list.innerHTML = '<div class="empty">カレンダーの🌱の日をタップしてみて</div>';
+      return;
+    }
+    title.textContent = '🗒 ' + fmtJp(selDate) + ' の報告';
+    const dayRecs = recs.map((r,i) => ({ r:r, i:i })).filter(x => x.r.date === selDate);
+    if (!dayRecs.length){
+      list.innerHTML = '<div class="empty">この日の報告はないみたい</div>';
+      return;
+    }
+    dayRecs.reverse().forEach(x => list.appendChild(buildRecEl(x.r, x.i)));
+  }
 
-      const body = document.createElement('div');
-      body.className = 'rec-body';
-      const rows = [];
-      if (r.b) rows.push('<span class="lb">朝</span> ' + escHtml(r.b));
-      if (r.l) rows.push('<span class="lb">昼</span> ' + escHtml(r.l));
-      if (r.d) rows.push('<span class="lb">夜</span> ' + escHtml(r.d));
-      if (r.s) rows.push('<span class="lb">間食</span> ' + escHtml(r.s));
-      if (r.drinks !== null && r.drinks !== undefined) rows.push('<span class="lb">🧋</span> ' + escHtml(String(r.drinks)) + '本');
-      if (r.ex) rows.push('<span class="lb">運動</span> ' + escHtml(r.ex));
-      if (r.note) rows.push('<span class="lb">💬</span> ' + escHtml(r.note));
-      body.innerHTML = rows.join('<br>');
-      el.appendChild(body);
-
-      if (r.comment){
-        const ao = document.createElement('div');
-        ao.className = 'rec-ao';
-        ao.textContent = r.comment;
-        el.appendChild(ao);
-      }
-      list.appendChild(el);
+  function buildRecEl(r, idx){
+    const el = document.createElement('div');
+    el.className = 'rec';
+    const head = document.createElement('div');
+    head.className = 'rec-head';
+    const dt = document.createElement('span');
+    dt.className = 'rec-date';
+    dt.textContent = fmtJp(r.date);
+    head.appendChild(dt);
+    if (r.weight){
+      const w = document.createElement('span');
+      w.className = 'rec-weight';
+      w.textContent = r.weight + 'kg';
+      head.appendChild(w);
+    }
+    const sp = document.createElement('span');
+    sp.className = 'rec-spacer';
+    head.appendChild(sp);
+    const del = document.createElement('button');
+    del.className = 'rec-del';
+    del.textContent = '✕';
+    del.addEventListener('click', () => {
+      if (!confirm(fmtJp(r.date) + ' の報告を消す？')) return;
+      recs.splice(idx, 1);
+      saveRecs();
+      renderLog();
+      updateGoal();
+      updateStreak();
     });
+    head.appendChild(del);
+    el.appendChild(head);
+
+    const body = document.createElement('div');
+    body.className = 'rec-body';
+    const rows = [];
+    if (r.b) rows.push('<span class="lb">朝</span> ' + escHtml(r.b));
+    if (r.l) rows.push('<span class="lb">昼</span> ' + escHtml(r.l));
+    if (r.d) rows.push('<span class="lb">夜</span> ' + escHtml(r.d));
+    if (r.s) rows.push('<span class="lb">間食</span> ' + escHtml(r.s));
+    if (r.drinks !== null && r.drinks !== undefined) rows.push('<span class="lb">🧋</span> ' + escHtml(String(r.drinks)) + '本');
+    if (r.ex) rows.push('<span class="lb">運動</span> ' + escHtml(r.ex));
+    if (r.note) rows.push('<span class="lb">💬</span> ' + escHtml(r.note));
+    body.innerHTML = rows.join('<br>');
+    el.appendChild(body);
+
+    if (r.comment){
+      const ao = document.createElement('div');
+      ao.className = 'rec-ao';
+      ao.textContent = r.comment;
+      el.appendChild(ao);
+    }
+    return el;
   }
   function escHtml(s){
     return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
