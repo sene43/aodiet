@@ -1,0 +1,19 @@
+{
+  "name": "ふたりのダイエット大作戦",
+  "short_name": "ふたりの大作戦",
+  "description": "碧と祐佳里のダイエット応援アプリ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e9f6ef",
+  "theme_color": "#e9f6ef",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

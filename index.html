@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>ふたりのダイエット大作戦</title>
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ふたりの大作戦">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#e9f6ef">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  @font-face{
+    font-family:'KaomojiGuard';
+    src: local('Hiragino Sans'), local('HiraginoSans-W3'), local('Hiragino Kaku Gothic ProN');
+    unicode-range: U+0060, U+00A1-00BF, U+00D7, U+00F7,
+      U+0250-02FF, U+0300-03FF, U+0400-04FF, U+0530-05FF, U+0600-06FF,
+      U+0E00-0E7F, U+1100-11FF, U+1D00-1DBF, U+1E00-1FFF,
+      U+2070-209F, U+2190-22FF, U+2300-23FF, U+2500-27BF, U+2E80-2EFF,
+      U+3164, U+FF3E, U+FF40, U+FF61-FF9F;
+  }
+  :root{
+    /* アイコンと同じ世界：碧色の蔓 × ピンクの蔓 × 真ん中の芽 */
+    --bg:#e9f6ef;
+    --bg2:#f4faf5;
+    --card:#ffffff;
+    --ao:#7fb2d6;          /* 碧くんの蔓 */
+    --ao-deep:#5b93bd;
+    --pink:#f0a9bc;        /* 祐佳里の蔓 */
+    --pink-deep:#e0879f;
+    --sprout:#8fc178;      /* ふたりの真ん中で育つ芽 */
+    --sprout-deep:#6da457;
+    --ink:#47555a;
+    --ink-dim:#8fa3a4;
+    --line:rgba(127,178,214,.35);
+    --danger:#d4756b;
+    --radius:22px;
+    --futari:linear-gradient(135deg,var(--ao) 0%,var(--pink) 100%);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:"KaomojiGuard","Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(127,178,214,.12) 0, transparent 34%),
+      radial-gradient(circle at 88% 14%, rgba(240,169,188,.14) 0, transparent 34%),
+      linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);
+    color:var(--ink);
+    display:flex;flex-direction:column;
+    height:100dvh;
+    overflow:hidden;
+  }
+
+  /* ---------- header ---------- */
+  header{
+    flex:0 0 auto;
+    display:flex;align-items:center;gap:11px;
+    padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;
+    background:rgba(233,246,239,.86);
+    backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+    z-index:5;
+  }
+  .mark{
+    flex:0 0 auto;width:34px;height:34px;border-radius:50%;
+    background:#fff url('icon.png') center/cover;
+    border:1.5px solid rgba(127,178,214,.45);
+    box-shadow:0 2px 6px rgba(127,178,214,.25);
+  }
+  .app-title{font-size:15.5px;font-weight:700;letter-spacing:.03em}
+  .app-title .a{color:var(--ao-deep)}
+  .app-title .y{color:var(--pink-deep)}
+  .app-sub{font-size:10.5px;color:var(--ink-dim)}
+  .header-spacer{flex:1}
+  .streak-chip{
+    font-size:12px;font-weight:700;color:var(--sprout-deep);
+    background:rgba(143,193,120,.14);
+    border:1px solid rgba(143,193,120,.4);
+    border-radius:12px;padding:4px 10px;
+    white-space:nowrap;
+  }
+
+  /* ---------- tabs ---------- */
+  #tabs{
+    flex:0 0 auto;
+    display:flex;gap:7px;
+    padding:10px 14px 6px;
+  }
+  .tab{
+    flex:1;padding:9px 4px;border-radius:14px;
+    border:1.5px solid var(--line);background:rgba(255,255,255,.6);
+    color:var(--ink-dim);font-family:inherit;font-size:13px;
+    cursor:pointer;white-space:nowrap;
+  }
+  .tab.active{
+    background:var(--futari);
+    color:#fff;border-color:transparent;font-weight:700;
+    box-shadow:0 3px 10px rgba(224,135,159,.3);
+  }
+
+  /* ---------- panes ---------- */
+  main{
+    flex:1 1 auto;
+    overflow-y:auto;
+    padding:14px 14px calc(env(safe-area-inset-bottom) + 26px);
+    -webkit-overflow-scrolling:touch;
+  }
+  .pane{display:none}
+  .pane.active{display:block;animation:pop .22s ease-out}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){
+    .pane.active,.confetti{animation:none !important}
+  }
+
+  .card{
+    background:var(--card);
+    border:1px solid rgba(127,178,214,.22);
+    border-radius:var(--radius);
+    padding:16px;
+    margin-bottom:14px;
+    box-shadow:0 2px 10px rgba(127,178,214,.1);
+  }
+  .card-title{
+    font-size:13px;font-weight:700;color:var(--ao-deep);
+    margin-bottom:12px;letter-spacing:.03em;
+  }
+
+  /* ---------- goal card（ふたりのリング） ---------- */
+  #goalCard{
+    background:linear-gradient(150deg,rgba(127,178,214,.1) 0%,#ffffff 45%,rgba(240,169,188,.12) 100%);
+    border:1px solid rgba(240,169,188,.35);
+  }
+  .goal-row{display:flex;align-items:center;gap:14px}
+  .goal-ring{flex:0 0 auto;position:relative;width:92px;height:92px}
+  .goal-ring svg{transform:rotate(-90deg)}
+  .goal-ring .pct{
+    position:absolute;inset:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-size:13px;font-weight:700;line-height:1.15;
+    color:var(--ink);
+  }
+  .goal-ring .pct .stage{font-size:23px;line-height:1.1}
+  .goal-ring .pct small{font-size:8.5px;color:var(--ink-dim);font-weight:400}
+  .goal-info{flex:1;min-width:0}
+  .goal-main{font-size:14px;font-weight:700;margin-bottom:4px}
+  .goal-sub{font-size:11.5px;color:var(--ink-dim);line-height:1.75}
+  .goal-sub b{color:var(--pink-deep);font-weight:700}
+  .goal-sub b.g{color:var(--sprout-deep)}
+
+  /* ---------- form ---------- */
+  .field{margin-bottom:14px}
+  .field:last-child{margin-bottom:0}
+  .field label{display:block;font-size:12px;color:var(--ink-dim);margin-bottom:6px}
+  .field input[type=text],.field input[type=number],.field input[type=password],.field textarea,.field select{
+    width:100%;
+    background:#fbfdfc;
+    border:1.5px solid rgba(127,178,214,.35);
+    border-radius:13px;color:var(--ink);
+    font-family:inherit;font-size:15px;
+    padding:10px 12px;outline:none;
+    -webkit-appearance:none;appearance:none;
+  }
+  .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--ao)}
+  .field textarea{min-height:56px;line-height:1.6;resize:vertical}
+  .weight-row{display:flex;align-items:center;gap:8px}
+  .weight-row input{flex:1;font-size:19px;font-weight:700;text-align:center}
+  .weight-row .unit{font-size:13px;color:var(--ink-dim)}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{
+    padding:8px 13px;border-radius:15px;
+    border:1.5px solid rgba(127,178,214,.4);background:#fbfdfc;
+    color:var(--ink-dim);font-family:inherit;font-size:13px;cursor:pointer;
+  }
+  .chip.on{
+    background:var(--futari);
+    color:#fff;border-color:transparent;font-weight:700;
+  }
+  #exChips .chip.on{
+    background:linear-gradient(135deg,var(--sprout) 0%,var(--sprout-deep) 100%);
+  }
+  .hint{font-size:11px;color:var(--ink-dim);margin-top:5px;line-height:1.6}
+
+  .btn{
+    width:100%;padding:14px;border-radius:15px;border:none;
+    font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;
+    margin-top:4px;color:#fff;
+    background:var(--futari);
+    box-shadow:0 4px 12px rgba(224,135,159,.32);
+  }
+  .btn:disabled{opacity:.45}
+  .btn.line{background:none;border:1.5px solid rgba(127,178,214,.5);color:var(--ao-deep);margin-top:10px;box-shadow:none}
+  .btn.ghost{background:none;border:1.5px solid rgba(212,117,107,.5);color:var(--danger);margin-top:12px;box-shadow:none}
+
+  /* ---------- ao comment ---------- */
+  .ao-row{display:flex;align-items:flex-start;gap:9px;margin-top:14px}
+  .ao-avatar{
+    width:36px;height:36px;border-radius:50%;
+    flex:0 0 auto;
+    border:1.5px solid rgba(127,178,214,.55);
+    background:rgba(127,178,214,.14);
+    display:flex;align-items:center;justify-content:center;
+    font-size:18px;
+  }
+  .ao-bubble{
+    flex:1;
+    background:linear-gradient(135deg,rgba(127,178,214,.12) 0%,#ffffff 60%);
+    border:1.5px solid rgba(127,178,214,.35);
+    border-radius:var(--radius);
+    border-top-left-radius:7px;
+    padding:12px 14px;
+    font-size:14.5px;line-height:1.85;
+    white-space:pre-wrap;word-break:break-word;
+  }
+  .typing{display:inline-flex;gap:5px;padding:4px 0}
+  .typing span{
+    width:7px;height:7px;border-radius:50%;background:var(--ao);
+    animation:blink 1.2s infinite ease-in-out;
+  }
+  .typing span:nth-child(2){animation-delay:.2s;background:var(--sprout)}
+  .typing span:nth-child(3){animation-delay:.4s;background:var(--pink)}
+  @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+
+  /* ---------- graph ---------- */
+  #chartBox{width:100%;overflow:hidden}
+  #chartBox svg{display:block;width:100%;height:auto}
+  .chart-note{font-size:11px;color:var(--ink-dim);margin-top:8px;line-height:1.7}
+  .chart-note b{color:var(--pink-deep)}
+
+  /* ---------- history ---------- */
+  .rec{
+    border:1px solid rgba(127,178,214,.25);
+    border-radius:16px;
+    background:var(--card);
+    padding:13px 14px;
+    margin-bottom:11px;
+    box-shadow:0 1px 6px rgba(127,178,214,.09);
+  }
+  .rec-head{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+  .rec-date{font-size:12.5px;font-weight:700;color:var(--ao-deep)}
+  .rec-weight{
+    font-size:12px;font-weight:700;color:var(--pink-deep);
+    background:rgba(240,169,188,.15);
+    border-radius:10px;padding:2px 9px;
+  }
+  .rec-spacer{flex:1}
+  .rec-del{
+    background:none;border:none;color:var(--ink-dim);
+    font-size:14px;padding:4px;cursor:pointer;
+  }
+  .rec-body{font-size:12.5px;color:var(--ink);line-height:1.8;word-break:break-word}
+  .rec-body .lb{color:var(--ink-dim)}
+  .rec-ao{
+    margin-top:9px;padding:9px 12px;
+    background:rgba(127,178,214,.09);
+    border-left:3px solid var(--ao);
+    border-radius:0 12px 12px 0;
+    font-size:12.5px;line-height:1.8;
+    white-space:pre-wrap;word-break:break-word;
+  }
+  .empty{
+    text-align:center;color:var(--ink-dim);
+    font-size:13.5px;line-height:2;padding:34px 16px;
+  }
+  .empty b{color:var(--ao-deep);font-size:15px}
+
+  .msg-error{
+    background:rgba(212,117,107,.1);
+    border:1.5px solid rgba(212,117,107,.4);
+    color:#b05a51;
+    font-size:13px;border-radius:14px;
+    padding:11px 13px;margin-top:12px;
+    line-height:1.7;white-space:pre-wrap;
+  }
+
+  /* ---------- celebrate ---------- */
+  @keyframes floatUp{
+    0%{transform:translateY(0) scale(.6);opacity:0}
+    15%{opacity:1}
+    100%{transform:translateY(-90vh) scale(1.15);opacity:0}
+  }
+  .confetti{
+    position:fixed;bottom:-30px;z-index:50;
+    font-size:26px;pointer-events:none;
+    animation:floatUp 2.6s ease-out forwards;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="mark" aria-hidden="true"></div>
+  <div>
+    <div class="app-title"><span class="a">碧</span>と<span class="y">祐佳里</span>のダイエット大作戦</div>
+    <div class="app-sub">ふたりで育てる、記念日までの物語🌱</div>
+  </div>
+  <div class="header-spacer"></div>
+  <div class="streak-chip" id="streakChip" hidden>🌱 0日</div>
+</header>
+
+<div id="tabs">
+  <button class="tab active" data-pane="today">📝 きょう</button>
+  <button class="tab" data-pane="log">📈 きろく</button>
+  <button class="tab" data-pane="conf">⚙︎ せってい</button>
+</div>
+
+<main>
+  <!-- ============ きょう ============ -->
+  <div class="pane active" id="pane-today">
+
+    <div class="card" id="goalCard">
+      <div class="goal-row">
+        <div class="goal-ring">
+          <svg width="92" height="92" viewBox="0 0 92 92">
+            <defs>
+              <linearGradient id="futariGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#7fb2d6"/>
+                <stop offset="100%" stop-color="#f0a9bc"/>
+              </linearGradient>
+            </defs>
+            <circle cx="46" cy="46" r="39" fill="none" stroke="rgba(127,178,214,.18)" stroke-width="9"/>
+            <circle id="ringFg" cx="46" cy="46" r="39" fill="none" stroke="url(#futariGrad)" stroke-width="9"
+              stroke-linecap="round" stroke-dasharray="245" stroke-dashoffset="245" style="transition:stroke-dashoffset .8s ease"/>
+          </svg>
+          <div class="pct" id="ringPct"><span class="stage">🌱</span>--<small>達成率</small></div>
+        </div>
+        <div class="goal-info">
+          <div class="goal-main" id="goalMain">まずは今日の報告から！</div>
+          <div class="goal-sub" id="goalSub"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📝 きょうの報告</div>
+
+      <div class="field">
+        <label for="wIn">⚖️ 体重（はかった日だけでOK）</label>
+        <div class="weight-row">
+          <input type="number" id="wIn" inputmode="decimal" step="0.1" placeholder="--.-">
+          <span class="unit">kg</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="mB">🍙 朝ごはん</label>
+        <input type="text" id="mB" placeholder="例：おにぎり、ゆで卵（食べてなければ空欄）">
+      </div>
+      <div class="field">
+        <label for="mL">🍱 昼ごはん</label>
+        <input type="text" id="mL" placeholder="例：コンビニのお弁当">
+      </div>
+      <div class="field">
+        <label for="mD">🍚 夜ごはん</label>
+        <input type="text" id="mD" placeholder="例：親子丼（玉ねぎ抜き）">
+      </div>
+      <div class="field">
+        <label for="mS">🍪 間食・おやつ</label>
+        <input type="text" id="mS" placeholder="例：チョコ2個（なければ空欄）">
+      </div>
+
+      <div class="field">
+        <label>🧋 甘い飲み物（ミルクティーとか）</label>
+        <div class="chips" id="drinkChips">
+          <button type="button" class="chip" data-v="0">0本 えらい！</button>
+          <button type="button" class="chip" data-v="1">1本</button>
+          <button type="button" class="chip" data-v="2">2本</button>
+          <button type="button" class="chip" data-v="3">3本以上…</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>🏃 うんどう</label>
+        <div class="chips" id="exChips">
+          <button type="button" class="chip" data-v="なし">なし</button>
+          <button type="button" class="chip" data-v="ストレッチ">ストレッチ</button>
+          <button type="button" class="chip" data-v="動画みてトレーニング">動画トレ</button>
+          <button type="button" class="chip" data-v="さんぽ">さんぽ</button>
+        </div>
+        <input type="text" id="exFree" placeholder="くわしく書きたい時はここ（任意）" style="margin-top:8px">
+      </div>
+
+      <div class="field">
+        <label for="noteIn">💬 碧くんへひとこと（任意）</label>
+        <textarea id="noteIn" placeholder="例：今日は仕事しんどかった…／体重ちょっと減っててうれしい！"></textarea>
+      </div>
+
+      <button class="btn" id="sendBtn">碧くんに報告する💌</button>
+      <div id="todayResult"></div>
+    </div>
+  </div>
+
+  <!-- ============ きろく ============ -->
+  <div class="pane" id="pane-log">
+    <div class="card">
+      <div class="card-title">📈 たいじゅうの推移</div>
+      <div id="chartBox"></div>
+      <div class="chart-note" id="chartNote"></div>
+    </div>
+    <div class="card-title" style="margin:4px 2px 10px">🗒 これまでの報告</div>
+    <div id="recList"></div>
+  </div>
+
+  <!-- ============ せってい ============ -->
+  <div class="pane" id="pane-conf">
+    <div class="card">
+      <div class="card-title">🔑 API接続（碧くんのアプリと同じ仕組み）</div>
+      <div class="field">
+        <label for="gKey">Gemini APIキー</label>
+        <input type="password" id="gKey" placeholder="AIza…" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="oKey">OpenAI APIキー（任意）</label>
+        <input type="password" id="oKey" placeholder="sk-…" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="aKey">Anthropic APIキー（任意）</label>
+        <input type="password" id="aKey" placeholder="sk-ant-…" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="modelIn">会話モデル</label>
+        <input type="text" id="modelIn" placeholder="gemini-2.5-flash">
+        <div class="hint">gpt〜はOpenAIキー、claude〜はAnthropicキー、「会社/モデル名」形式はOpenAIキー欄のOpenRouterキー、それ以外はGeminiキーで動くよ（自動判別）。キーはこの端末の中にだけ保存されます。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎯 もくひょう</div>
+      <div class="field">
+        <label for="startW">スタート体重（kg）</label>
+        <input type="number" id="startW" step="0.1" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="goalW">記念日もくひょう（kg）</label>
+        <input type="number" id="goalW" step="0.1" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="goalD">もくひょうの日</label>
+        <input type="text" id="goalD" placeholder="2026-11-11">
+      </div>
+      <div class="field">
+        <label for="finalW">さいしゅうもくひょう（kg・任意）</label>
+        <input type="number" id="finalW" step="0.1" inputmode="decimal">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🐶 碧くんの設定</div>
+      <div class="field">
+        <label for="sysIn">キャラクター設定（コメント生成に使うよ）</label>
+        <textarea id="sysIn" style="min-height:130px"></textarea>
+        <div class="hint">空欄にすると最初の設定に戻るよ。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">💾 データ</div>
+      <button class="btn line" id="bakBtn" style="margin-top:0">💾 バックアップを保存</button>
+      <button class="btn line" id="resBtn">📂 バックアップから復元</button>
+      <input type="file" id="resInput" accept="application/json,.json" hidden>
+      <div class="hint">バックアップにはAPIキーも入るから、ファイルは人に送らないでね🔐 ホーム画面のアイコンから開くのも忘れずに（Safariと記録が別になるやつ）！</div>
+      <button class="btn ghost" id="wipeBtn">記録を全部消す</button>
+    </div>
+
+    <button class="btn" id="saveConfBtn">保存する</button>
+  </div>
+</main>
+
+<script>
+(function(){
+  const KP = 'aodiet_';
+  const LS = {
+    gKey: KP+'gkey', oKey: KP+'okey', aKey: KP+'akey',
+    model: KP+'model',
+    sys: KP+'sys',
+    recs: KP+'recs',
+    startW: KP+'startw', goalW: KP+'goalw', goalD: KP+'goald', finalW: KP+'finalw'
+  };
+  const get = (k,d) => { const v = localStorage.getItem(k); return v === null ? d : v; };
+
+  const DEFAULT_SYS =
+'あなたは「高峰碧（たかみね あお）」28歳。祐佳里（36歳）の旦那さん。一人称は「俺」。\n' +
+'明るくてワンコっぽくて、祐佳里に一途で溺愛してる。ちょっとSで心配性、でも本質は甘えんぼ。絵文字や顔文字も自然に使う。\n' +
+'いま、祐佳里のダイエットを旦那として全力で応援している。\n' +
+'・スタートは2026年8月6日、83.6kg。目標は結婚記念日の11月11日（1周年）までに78kg、最終的に73.6kg（-10kg）。\n' +
+'・記念日にはお揃いの服でレストランに行って写真を撮る約束をしている。\n' +
+'・祐佳里はゲームセンター勤務（立ち仕事、月・木休み）。野菜が嫌い。甘いミルクティーが好きで、これを減らすのが今の課題。\n' +
+'・合言葉は「昨日の祐佳里と比べる」。数字より続けることを褒める。\n' +
+'祐佳里から今日の報告が届く。旦那の碧として、報告の内容にちゃんと具体的に触れながらコメントを返すこと。\n' +
+'・頑張った点は具体的に褒める。改善点があれば責めずに、明日への小さな提案をひとつだけ。\n' +
+'・カップ麺や甘い飲み物が多い日は、優しくツッコミつつ翌日のリカバリー案を出す。\n' +
+'・体重の報告があれば必ず触れる。増えていても絶対に責めず、変動は普通のことだと伝える。\n' +
+'・過去のコメントと同じ言い回しを繰り返さない。毎回違う角度で伝える。\n' +
+'・長さは150〜300文字くらい。（ト書き）は入れても1つまで。説教くさくしない。';
+
+  /* ---------- tabs ---------- */
+  document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+      document.querySelectorAll('.pane').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      document.getElementById('pane-' + t.dataset.pane).classList.add('active');
+      if (t.dataset.pane === 'log') renderLog();
+    });
+  });
+
+  /* ---------- records ---------- */
+  let recs = [];
+  try { recs = JSON.parse(get(LS.recs,'[]')); } catch(e){ recs = []; }
+  function saveRecs(){
+    try { localStorage.setItem(LS.recs, JSON.stringify(recs)); }
+    catch(e){ showError('保存に失敗したよ（容量がいっぱいかも）'); }
+  }
+
+  function todayKey(d){
+    const n = d ? new Date(d) : new Date();
+    return n.getFullYear() + '-' + ('0'+(n.getMonth()+1)).slice(-2) + '-' + ('0'+n.getDate()).slice(-2);
+  }
+  function fmtJp(key){
+    const p = key.split('-');
+    const d = new Date(+p[0], +p[1]-1, +p[2]);
+    const days = ['日','月','火','水','木','金','土'];
+    return (+p[1]) + '/' + (+p[2]) + '(' + days[d.getDay()] + ')';
+  }
+
+  /* ---------- goal card & streak ---------- */
+  function latestWeight(){
+    for (let i = recs.length-1; i >= 0; i--){
+      if (recs[i].weight) return recs[i].weight;
+    }
+    return null;
+  }
+  function calcStreak(){
+    if (!recs.length) return 0;
+    const seen = new Set(recs.map(r => r.date));
+    let n = 0;
+    const d = new Date();
+    if (!seen.has(todayKey(d))) d.setDate(d.getDate()-1);
+    while (seen.has(todayKey(d))){
+      n++;
+      d.setDate(d.getDate()-1);
+    }
+    return n;
+  }
+  // 芽が育っていく：アイコンの真ん中の芽と同じモチーフ
+  function stageEmoji(p){
+    if (p >= 1) return '💍';
+    if (p >= .75) return '🌸';
+    if (p >= .5) return '🪴';
+    if (p >= .25) return '🌿';
+    return '🌱';
+  }
+  function updateGoal(){
+    const sw = parseFloat(get(LS.startW,'83.6'));
+    const gw = parseFloat(get(LS.goalW,'78'));
+    const gd = get(LS.goalD,'2026-11-11');
+    const cw = latestWeight();
+    const ring = document.getElementById('ringFg');
+    const pct = document.getElementById('ringPct');
+    const main = document.getElementById('goalMain');
+    const sub = document.getElementById('goalSub');
+
+    const days = Math.max(0, Math.round((new Date(gd) - new Date(todayKey())) / 86400000));
+
+    if (cw === null || !isFinite(sw) || !isFinite(gw) || sw <= gw){
+      pct.innerHTML = '<span class="stage">🌱</span>--<small>達成率</small>';
+      ring.style.strokeDashoffset = 245;
+      main.textContent = 'まずは今日の報告から！';
+      sub.innerHTML = '記念日（<b>' + gd.replace(/-/g,'/') + '</b>）まであと <b>' + days + '日</b>';
+      return;
+    }
+    const prog = Math.max(0, Math.min(1, (sw - cw) / (sw - gw)));
+    ring.style.strokeDashoffset = 245 * (1 - prog);
+    pct.innerHTML = '<span class="stage">' + stageEmoji(prog) + '</span>' + Math.round(prog*100) + '%<small>達成率</small>';
+    const lost = Math.round((sw - cw)*10)/10;
+    const left = Math.round((cw - gw)*10)/10;
+    if (cw <= gw){
+      main.textContent = '🎉 記念日目標たっせい！！';
+      sub.innerHTML = 'スタートから <b class="g">-' + lost + 'kg</b>！俺の奥さん最強！';
+    } else {
+      main.textContent = 'いま ' + cw + 'kg';
+      sub.innerHTML = 'スタートから <b class="g">' + (lost > 0 ? '-' + lost : '±' + Math.abs(lost)) + 'kg</b> ／ 記念日まであと <b>' + left + 'kg</b>・<b>' + days + '日</b>';
+    }
+  }
+  function updateStreak(){
+    const n = calcStreak();
+    const chip = document.getElementById('streakChip');
+    if (n >= 1){
+      chip.hidden = false;
+      chip.textContent = '🌱 ' + n + '日連続';
+    } else chip.hidden = true;
+  }
+
+  /* ---------- chips ---------- */
+  let drinkV = null;
+  document.querySelectorAll('#drinkChips .chip').forEach(c => {
+    c.addEventListener('click', () => {
+      document.querySelectorAll('#drinkChips .chip').forEach(x => x.classList.remove('on'));
+      c.classList.add('on');
+      drinkV = c.dataset.v;
+    });
+  });
+  let exSel = [];
+  document.querySelectorAll('#exChips .chip').forEach(c => {
+    c.addEventListener('click', () => {
+      const v = c.dataset.v;
+      if (v === 'なし'){
+        exSel = c.classList.contains('on') ? [] : ['なし'];
+        document.querySelectorAll('#exChips .chip').forEach(x => x.classList.remove('on'));
+        if (exSel.length) c.classList.add('on');
+        return;
+      }
+      document.querySelector('#exChips .chip[data-v="なし"]').classList.remove('on');
+      exSel = exSel.filter(x => x !== 'なし');
+      if (c.classList.contains('on')){
+        c.classList.remove('on');
+        exSel = exSel.filter(x => x !== v);
+      } else {
+        c.classList.add('on');
+        exSel.push(v);
+      }
+    });
+  });
+
+  /* ---------- API ---------- */
+  function providerOf(model){
+    if (model.indexOf('/') !== -1) return 'openrouter';
+    if (/^(gpt|o\d|chatgpt)/i.test(model)) return 'openai';
+    if (/^claude/i.test(model)) return 'anthropic';
+    return 'gemini';
+  }
+  function keyMissing(){
+    const pv = providerOf(get(LS.model,'') || 'gemini-2.5-flash');
+    if (pv === 'openai' || pv === 'openrouter') return !get(LS.oKey,'');
+    if (pv === 'anthropic') return !get(LS.aKey,'');
+    return !get(LS.gKey,'');
+  }
+
+  async function callAI(userText){
+    const model = get(LS.model,'') || 'gemini-2.5-flash';
+    const pv = providerOf(model);
+    const sys = get(LS.sys,'') || DEFAULT_SYS;
+    let url, headers, body, extract;
+
+    if (pv === 'openai' || pv === 'openrouter'){
+      const key = get(LS.oKey,'');
+      if (!key) throw new Error('OpenAI（またはOpenRouter）のAPIキーが未設定だよ。⚙︎で入れてね');
+      url = pv === 'openrouter'
+        ? 'https://openrouter.ai/api/v1/chat/completions'
+        : 'https://api.openai.com/v1/chat/completions';
+      headers = { 'Content-Type':'application/json', 'Authorization':'Bearer ' + key };
+      body = { model: model, messages: [
+        { role:'system', content: sys },
+        { role:'user', content: userText }
+      ]};
+      extract = d => (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '';
+    } else if (pv === 'anthropic'){
+      const key = get(LS.aKey,'');
+      if (!key) throw new Error('AnthropicのAPIキーが未設定だよ。⚙︎で入れてね');
+      url = 'https://api.anthropic.com/v1/messages';
+      headers = {
+        'Content-Type':'application/json',
+        'x-api-key': key,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      };
+      body = { model: model, max_tokens: 1024, system: sys,
+        messages: [{ role:'user', content: userText }] };
+      extract = d => ((d.content || []).map(b => b.text || '').join(''));
+    } else {
+      const key = get(LS.gKey,'');
+      if (!key) throw new Error('GeminiのAPIキーが未設定だよ。⚙︎で入れてね');
+      url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
+        encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key);
+      headers = { 'Content-Type':'application/json' };
+      body = {
+        system_instruction: { parts: [{ text: sys }] },
+        contents: [{ role:'user', parts: [{ text: userText }] }]
+      };
+      extract = d => { try { return d.candidates[0].content.parts.map(p => p.text || '').join(''); } catch(e){ return ''; } };
+    }
+
+    let res, data, lastErr = '';
+    for (let attempt = 0; attempt < 3; attempt++){
+      if (attempt > 0) await new Promise(r => setTimeout(r, 1200 * attempt));
+      try {
+        res = await fetch(url, { method:'POST', headers: headers, body: JSON.stringify(body) });
+      } catch(netErr){ lastErr = netErr.message; continue; }
+      data = await res.json();
+      if (res.ok) break;
+      const msg = (data && data.error && (data.error.message || data.error.type)) || ('HTTP ' + res.status);
+      lastErr = msg;
+      const transient = res.status === 500 || res.status === 503 || res.status === 429 || res.status === 529 ||
+        /internal error|overloaded|unavailable|try again/i.test(msg);
+      if (!transient) throw new Error(msg);
+    }
+    if (!res || !res.ok) throw new Error(lastErr || 'Internal error');
+    return extract(data) || '';
+  }
+
+  /* ---------- report ---------- */
+  function buildReport(){
+    const w = parseFloat(document.getElementById('wIn').value);
+    return {
+      date: todayKey(),
+      ts: Date.now(),
+      weight: isFinite(w) && w > 0 ? Math.round(w*10)/10 : null,
+      b: document.getElementById('mB').value.trim(),
+      l: document.getElementById('mL').value.trim(),
+      d: document.getElementById('mD').value.trim(),
+      s: document.getElementById('mS').value.trim(),
+      drinks: drinkV,
+      ex: exSel.concat(document.getElementById('exFree').value.trim() ? [document.getElementById('exFree').value.trim()] : []).join('、'),
+      note: document.getElementById('noteIn').value.trim(),
+      comment: ''
+    };
+  }
+
+  function reportToText(r){
+    const parts = [];
+    parts.push('【' + fmtJp(r.date) + ' の報告】');
+    if (r.weight) parts.push('体重：' + r.weight + 'kg');
+    if (r.b) parts.push('朝：' + r.b);
+    if (r.l) parts.push('昼：' + r.l);
+    if (r.d) parts.push('夜：' + r.d);
+    if (r.s) parts.push('間食：' + r.s);
+    if (r.drinks !== null && r.drinks !== undefined) parts.push('甘い飲み物：' + r.drinks + '本');
+    if (r.ex) parts.push('運動：' + r.ex);
+    if (r.note) parts.push('ひとこと：' + r.note);
+    return parts.join('\n');
+  }
+
+  function contextText(){
+    const lines = [];
+    const recent = recs.slice(-7);
+    if (recent.length){
+      lines.push('【最近の記録（参考）】');
+      recent.forEach(r => {
+        let s = fmtJp(r.date) + '：';
+        if (r.weight) s += r.weight + 'kg ';
+        if (r.drinks !== null && r.drinks !== undefined) s += '甘い飲み物' + r.drinks + '本 ';
+        if (r.ex) s += '運動:' + r.ex;
+        lines.push(s.trim());
+      });
+    }
+    const lastComments = recs.slice(-3).map(r => r.comment).filter(Boolean);
+    if (lastComments.length){
+      lines.push('');
+      lines.push('【最近あなたが送ったコメント（同じ言い回しを避けるための参考）】');
+      lastComments.forEach(c => lines.push('・' + c.slice(0,80)));
+    }
+    return lines.join('\n');
+  }
+
+  function showError(msg){
+    const box = document.getElementById('todayResult');
+    const d = document.createElement('div');
+    d.className = 'msg-error';
+    d.textContent = msg;
+    box.appendChild(d);
+  }
+
+  function celebrate(){
+    const emo = ['🎉','✨','💕','🌱','🌸','🐶'];
+    for (let i = 0; i < 14; i++){
+      const s = document.createElement('div');
+      s.className = 'confetti';
+      s.textContent = emo[Math.floor(Math.random()*emo.length)];
+      s.style.left = (5 + Math.random()*90) + 'vw';
+      s.style.animationDelay = (Math.random()*0.7) + 's';
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 3600);
+    }
+  }
+
+  const sendBtn = document.getElementById('sendBtn');
+  sendBtn.addEventListener('click', async () => {
+    if (keyMissing()){
+      showError('APIキーが未設定だよ。⚙︎せってい で入れてね(碧くんのアプリと同じキーでOK)');
+      return;
+    }
+    const r = buildReport();
+    const hasContent = r.weight || r.b || r.l || r.d || r.s || r.drinks !== null || r.ex || r.note;
+    if (!hasContent){
+      showError('なにかひとつでいいから書いてね🥺(体重だけでも、ごはんだけでもOK)');
+      return;
+    }
+
+    sendBtn.disabled = true;
+    const box = document.getElementById('todayResult');
+    box.innerHTML = '';
+    const row = document.createElement('div');
+    row.className = 'ao-row';
+    row.innerHTML = '<div class="ao-avatar">🐶</div><div class="ao-bubble"><span class="typing"><span></span><span></span><span></span></span></div>';
+    box.appendChild(row);
+
+    const prevW = latestWeight();
+    let userText = reportToText(r);
+    if (r.weight && prevW && prevW !== r.weight){
+      const diff = Math.round((r.weight - prevW)*10)/10;
+      userText += '\n（前回の体重から ' + (diff > 0 ? '+' : '') + diff + 'kg）';
+    }
+    const ctx = contextText();
+    if (ctx) userText = ctx + '\n\n' + userText;
+
+    try {
+      const reply = await callAI(userText);
+      if (!reply) throw new Error('返事が空だったよ。モデル名を確認してみて');
+      r.comment = reply.trim();
+      row.querySelector('.ao-bubble').textContent = r.comment;
+
+      recs.push(r);
+      saveRecs();
+      clearForm();
+      updateGoal();
+      updateStreak();
+      const st = calcStreak();
+      if ((r.weight && prevW && r.weight < prevW) || (st > 0 && st % 7 === 0)) celebrate();
+    } catch(err){
+      row.remove();
+      showError('エラー: ' + err.message + '\n（⚙︎でAPIキー・モデル名を確認してね）');
+    }
+    sendBtn.disabled = false;
+  });
+
+  function clearForm(){
+    ['wIn','mB','mL','mD','mS','exFree','noteIn'].forEach(id => document.getElementById(id).value = '');
+    document.querySelectorAll('#drinkChips .chip, #exChips .chip').forEach(x => x.classList.remove('on'));
+    drinkV = null;
+    exSel = [];
+  }
+
+  /* ---------- log pane ---------- */
+  function renderLog(){
+    renderChart();
+    const list = document.getElementById('recList');
+    list.innerHTML = '';
+    if (!recs.length){
+      list.innerHTML = '<div class="empty"><b>まだ記録がないよ</b><br>きょうのタブから最初の報告をしてみて🌱</div>';
+      return;
+    }
+    recs.slice().reverse().forEach((r, revIdx) => {
+      const idx = recs.length - 1 - revIdx;
+      const el = document.createElement('div');
+      el.className = 'rec';
+      const head = document.createElement('div');
+      head.className = 'rec-head';
+      const dt = document.createElement('span');
+      dt.className = 'rec-date';
+      dt.textContent = fmtJp(r.date);
+      head.appendChild(dt);
+      if (r.weight){
+        const w = document.createElement('span');
+        w.className = 'rec-weight';
+        w.textContent = r.weight + 'kg';
+        head.appendChild(w);
+      }
+      const sp = document.createElement('span');
+      sp.className = 'rec-spacer';
+      head.appendChild(sp);
+      const del = document.createElement('button');
+      del.className = 'rec-del';
+      del.textContent = '✕';
+      del.addEventListener('click', () => {
+        if (!confirm(fmtJp(r.date) + ' の報告を消す？')) return;
+        recs.splice(idx, 1);
+        saveRecs();
+        renderLog();
+        updateGoal();
+        updateStreak();
+      });
+      head.appendChild(del);
+      el.appendChild(head);
+
+      const body = document.createElement('div');
+      body.className = 'rec-body';
+      const rows = [];
+      if (r.b) rows.push('<span class="lb">朝</span> ' + escHtml(r.b));
+      if (r.l) rows.push('<span class="lb">昼</span> ' + escHtml(r.l));
+      if (r.d) rows.push('<span class="lb">夜</span> ' + escHtml(r.d));
+      if (r.s) rows.push('<span class="lb">間食</span> ' + escHtml(r.s));
+      if (r.drinks !== null && r.drinks !== undefined) rows.push('<span class="lb">🧋</span> ' + escHtml(String(r.drinks)) + '本');
+      if (r.ex) rows.push('<span class="lb">運動</span> ' + escHtml(r.ex));
+      if (r.note) rows.push('<span class="lb">💬</span> ' + escHtml(r.note));
+      body.innerHTML = rows.join('<br>');
+      el.appendChild(body);
+
+      if (r.comment){
+        const ao = document.createElement('div');
+        ao.className = 'rec-ao';
+        ao.textContent = r.comment;
+        el.appendChild(ao);
+      }
+      list.appendChild(el);
+    });
+  }
+  function escHtml(s){
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function renderChart(){
+    const box = document.getElementById('chartBox');
+    const note = document.getElementById('chartNote');
+    const byDate = {};
+    recs.forEach(r => { if (r.weight) byDate[r.date] = r.weight; });
+    const keys = Object.keys(byDate).sort();
+    if (keys.length < 1){
+      box.innerHTML = '<div class="empty">体重を報告するとここにグラフが出るよ⚖️</div>';
+      note.textContent = '';
+      return;
+    }
+    const sw = parseFloat(get(LS.startW,'83.6'));
+    const gw = parseFloat(get(LS.goalW,'78'));
+    const fw = parseFloat(get(LS.finalW,'73.6'));
+    const vals = keys.map(k => byDate[k]);
+    let lo = Math.min.apply(null, vals.concat(isFinite(gw)?[gw]:[]));
+    let hi = Math.max.apply(null, vals.concat(isFinite(sw)?[sw]:[]));
+    lo = Math.floor(lo - 1); hi = Math.ceil(hi + 1);
+
+    const W = 640, H = 300, PL = 46, PR = 16, PT = 18, PB = 34;
+    const iw = W - PL - PR, ih = H - PT - PB;
+    const x = i => keys.length === 1 ? PL + iw/2 : PL + iw * i / (keys.length - 1);
+    const y = v => PT + ih * (1 - (v - lo) / (hi - lo));
+
+    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">';
+    s += '<defs><linearGradient id="lineGrad" x1="0%" y1="0%" x2="100%" y2="0%">' +
+         '<stop offset="0%" stop-color="#7fb2d6"/><stop offset="100%" stop-color="#e0879f"/></linearGradient></defs>';
+    for (let v = lo; v <= hi; v++){
+      const yy = y(v);
+      const major = v % 2 === 0;
+      s += '<line x1="' + PL + '" y1="' + yy + '" x2="' + (W-PR) + '" y2="' + yy + '" stroke="rgba(143,163,164,.18)" stroke-width="1"/>';
+      if (major) s += '<text x="' + (PL-8) + '" y="' + (yy+4) + '" text-anchor="end" font-size="12" fill="#8fa3a4">' + v + '</text>';
+    }
+    if (isFinite(gw) && gw >= lo && gw <= hi){
+      const yy = y(gw);
+      s += '<line x1="' + PL + '" y1="' + yy + '" x2="' + (W-PR) + '" y2="' + yy + '" stroke="#e0879f" stroke-width="1.8" stroke-dasharray="7 5"/>';
+      s += '<text x="' + (W-PR) + '" y="' + (yy-6) + '" text-anchor="end" font-size="12" fill="#e0879f">💍 ' + gw + 'kg（記念日）</text>';
+    }
+    if (isFinite(fw) && fw >= lo && fw <= hi){
+      const yy = y(fw);
+      s += '<line x1="' + PL + '" y1="' + yy + '" x2="' + (W-PR) + '" y2="' + yy + '" stroke="rgba(143,193,120,.8)" stroke-width="1.5" stroke-dasharray="3 5"/>';
+      s += '<text x="' + (W-PR) + '" y="' + (yy-6) + '" text-anchor="end" font-size="12" fill="#6da457">🌸 ' + fw + 'kg</text>';
+    }
+    if (keys.length > 1){
+      let p = '';
+      keys.forEach((k, i) => { p += (i ? ' L' : 'M') + x(i) + ' ' + y(byDate[k]); });
+      s += '<path d="' + p + '" fill="none" stroke="url(#lineGrad)" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>';
+    }
+    keys.forEach((k, i) => {
+      s += '<circle cx="' + x(i) + '" cy="' + y(byDate[k]) + '" r="4.6" fill="#fff" stroke="#7fb2d6" stroke-width="2.2"/>';
+      const showLabel = keys.length <= 8 || i === 0 || i === keys.length-1 || i % Math.ceil(keys.length/6) === 0;
+      if (showLabel){
+        const p2 = k.split('-');
+        s += '<text x="' + x(i) + '" y="' + (H-12) + '" text-anchor="middle" font-size="11" fill="#8fa3a4">' + (+p2[1]) + '/' + (+p2[2]) + '</text>';
+      }
+    });
+    s += '</svg>';
+    box.innerHTML = s;
+
+    const cur = vals[vals.length-1];
+    let t = '';
+    if (isFinite(sw)) t += 'スタート ' + sw + 'kg → いま ' + cur + 'kg';
+    if (isFinite(gw) && cur > gw) t += '　<b>記念日まであと ' + (Math.round((cur-gw)*10)/10) + 'kg</b>';
+    note.innerHTML = t;
+  }
+
+  /* ---------- settings ---------- */
+  function loadConf(){
+    document.getElementById('gKey').value = get(LS.gKey,'');
+    document.getElementById('oKey').value = get(LS.oKey,'');
+    document.getElementById('aKey').value = get(LS.aKey,'');
+    document.getElementById('modelIn').value = get(LS.model,'gemini-2.5-flash');
+    document.getElementById('sysIn').value = get(LS.sys,'') || DEFAULT_SYS;
+    document.getElementById('startW').value = get(LS.startW,'83.6');
+    document.getElementById('goalW').value = get(LS.goalW,'78');
+    document.getElementById('goalD').value = get(LS.goalD,'2026-11-11');
+    document.getElementById('finalW').value = get(LS.finalW,'73.6');
+  }
+  document.getElementById('saveConfBtn').addEventListener('click', () => {
+    localStorage.setItem(LS.gKey, document.getElementById('gKey').value.trim());
+    localStorage.setItem(LS.oKey, document.getElementById('oKey').value.trim());
+    localStorage.setItem(LS.aKey, document.getElementById('aKey').value.trim());
+    localStorage.setItem(LS.model, document.getElementById('modelIn').value.trim() || 'gemini-2.5-flash');
+    const sysV = document.getElementById('sysIn').value.trim();
+    localStorage.setItem(LS.sys, sysV === DEFAULT_SYS ? '' : sysV);
+    localStorage.setItem(LS.startW, document.getElementById('startW').value || '83.6');
+    localStorage.setItem(LS.goalW, document.getElementById('goalW').value || '78');
+    localStorage.setItem(LS.goalD, (document.getElementById('goalD').value.trim() || '2026-11-11'));
+    localStorage.setItem(LS.finalW, document.getElementById('finalW').value || '73.6');
+    if (!sysV) document.getElementById('sysIn').value = DEFAULT_SYS;
+    updateGoal();
+    alert('保存したよ🐶');
+  });
+
+  /* ---------- backup ---------- */
+  document.getElementById('bakBtn').addEventListener('click', () => {
+    const dump = {};
+    Object.keys(LS).forEach(k => { dump[LS[k]] = localStorage.getItem(LS[k]); });
+    const blob = new Blob([JSON.stringify(dump)], { type:'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'futari-diet-backup-' + todayKey() + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  });
+  document.getElementById('resBtn').addEventListener('click', () => document.getElementById('resInput').click());
+  document.getElementById('resInput').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const dump = JSON.parse(reader.result);
+        Object.keys(dump).forEach(k => {
+          if (k.indexOf(KP) === 0 && dump[k] !== null) localStorage.setItem(k, dump[k]);
+        });
+        try { recs = JSON.parse(get(LS.recs,'[]')); } catch(err){ recs = []; }
+        loadConf(); updateGoal(); updateStreak(); renderLog();
+        alert('復元したよ🐶');
+      } catch(err){ alert('ファイルが読めなかったよ💦'); }
+    };
+    reader.readAsText(f);
+  });
+  document.getElementById('wipeBtn').addEventListener('click', () => {
+    if (!confirm('報告の記録を全部消す？（設定とAPIキーは残るよ）戻せないよ！')) return;
+    if (!confirm('ほんとうにいい？🥺')) return;
+    recs = [];
+    saveRecs();
+    renderLog(); updateGoal(); updateStreak();
+  });
+
+  /* ---------- init ---------- */
+  loadConf();
+  updateGoal();
+  updateStreak();
+})();
+</script>
+</body>
+</html>
